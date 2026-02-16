@@ -1,0 +1,566 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Binary Art Lab - 2進数の世界</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Three.js Core -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <!-- Three.js OrbitControls (Required for Zoom/Pan/Rotate) -->
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+    
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=Noto+Sans+JP:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Noto Sans JP', sans-serif;
+            background-color: #0f172a;
+            color: #e2e8f0;
+        }
+        .mono {
+            font-family: 'JetBrains Mono', monospace;
+        }
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #1e293b; 
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #475569; 
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #64748b; 
+        }
+        .canvas-container {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            position: relative;
+        }
+        canvas {
+            display: block;
+        }
+        .tab-active {
+            border-bottom: 2px solid #38bdf8;
+            color: #38bdf8;
+        }
+    </style>
+</head>
+<body class="h-screen flex flex-col overflow-hidden">
+
+    <!-- Header -->
+    <header class="bg-slate-900 border-b border-slate-700 p-4 flex justify-between items-center z-10 shadow-lg">
+        <div class="flex items-center gap-3">
+            <div class="w-8 h-8 bg-sky-500 rounded flex items-center justify-center font-bold text-slate-900">10</div>
+            <h1 class="text-xl font-bold tracking-wider">BINARY ART LAB</h1>
+        </div>
+        <div class="text-xs text-slate-400 hidden sm:block">高校情報I：データのデジタル化 / 数学A：整数の性質</div>
+    </header>
+
+    <div class="flex flex-1 overflow-hidden">
+        
+        <!-- Sidebar / Controls -->
+        <aside class="w-full md:w-80 bg-slate-800 border-r border-slate-700 flex flex-col z-20 shadow-xl overflow-y-auto absolute md:relative h-full transition-transform duration-300 transform -translate-x-full md:translate-x-0" id="sidebar">
+            <div class="p-6 space-y-6">
+                
+                <!-- Input Section -->
+                <div class="space-y-2">
+                    <label class="text-sm font-bold text-sky-400 uppercase tracking-wider">入力 (Input)</label>
+                    <p class="text-xs text-slate-400">好きな言葉や文章を入力してください</p>
+                    <textarea id="inputText" rows="3" class="w-full bg-slate-900 border border-slate-600 rounded p-3 text-white focus:outline-none focus:border-sky-500 transition-colors" placeholder="Hello World!"></textarea>
+                    <div class="flex justify-between text-xs text-slate-500">
+                        <span id="charCount">0 文字</span>
+                        <span id="bitCount">0 bits</span>
+                    </div>
+                </div>
+
+                <!-- Visualization Settings -->
+                <div class="space-y-3">
+                    <label class="text-sm font-bold text-sky-400 uppercase tracking-wider">モード選択</label>
+                    
+                    <button onclick="switchMode('learn')" class="mode-btn w-full text-left p-3 rounded bg-slate-700 hover:bg-slate-600 transition-colors border-l-4 border-transparent hover:border-sky-400 active-mode" data-mode="learn">
+                        <div class="font-bold text-sm">1. 解析 (Learn)</div>
+                        <div class="text-xs text-slate-400 mt-1">文字コードと2進変換の仕組み</div>
+                    </button>
+
+                    <button onclick="switchMode('2d')" class="mode-btn w-full text-left p-3 rounded bg-slate-700 hover:bg-slate-600 transition-colors border-l-4 border-transparent hover:border-pink-400" data-mode="2d">
+                        <div class="font-bold text-sm">2. 2D BitMap</div>
+                        <div class="text-xs text-slate-400 mt-1">ビットを色として可視化</div>
+                    </button>
+
+                    <button onclick="switchMode('3d')" class="mode-btn w-full text-left p-3 rounded bg-slate-700 hover:bg-slate-600 transition-colors border-l-4 border-transparent hover:border-emerald-400" data-mode="3d">
+                        <div class="font-bold text-sm">3. 3D Structure</div>
+                        <div class="text-xs text-slate-400 mt-1">情報の塔を構築</div>
+                    </button>
+
+                    <button onclick="switchMode('automata')" class="mode-btn w-full text-left p-3 rounded bg-slate-700 hover:bg-slate-600 transition-colors border-l-4 border-transparent hover:border-purple-400" data-mode="automata">
+                        <div class="font-bold text-sm">4. Cellular Automata</div>
+                        <div class="text-xs text-slate-400 mt-1">単純なルールが生む複雑性</div>
+                    </button>
+                </div>
+
+                <!-- Info Box -->
+                <div class="bg-slate-900 p-4 rounded border border-slate-700 mt-auto">
+                    <h3 class="text-xs font-bold text-gray-400 mb-2">豆知識</h3>
+                    <p id="factBox" class="text-xs text-slate-300 leading-relaxed">
+                        コンピュータ内部では、画像も音も文字もすべて「0」と「1」の電気信号の組み合わせで表現されています。
+                    </p>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Toggle Button for Mobile -->
+        <button id="menuToggle" class="absolute top-4 left-4 md:hidden z-30 bg-slate-800 p-2 rounded text-white shadow-lg border border-slate-600">
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16" />
+            </svg>
+        </button>
+
+        <!-- Main Display Area -->
+        <main class="flex-1 relative bg-black flex items-center justify-center">
+            
+            <!-- View: Learning (Analysis) -->
+            <div id="view-learn" class="view-panel w-full h-full p-8 overflow-y-auto absolute top-0 left-0 bg-slate-900">
+                <div class="max-w-4xl mx-auto">
+                    <h2 class="text-2xl font-bold mb-6 text-sky-400 flex items-center">
+                        <span class="mr-2">🔍</span> データ解析: 文字からビットへ
+                    </h2>
+                    
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                        <!-- Binary Flow -->
+                        <div class="bg-slate-800 rounded-lg p-6 shadow-lg border border-slate-700">
+                            <h3 class="text-lg font-bold mb-4 text-white">変換プロセス</h3>
+                            <div class="space-y-4 font-mono text-sm" id="conversionProcess">
+                                <!-- Generated via JS -->
+                                <div class="text-slate-400">テキストを入力すると、ここに変換過程が表示されます。</div>
+                            </div>
+                        </div>
+
+                        <!-- Theory -->
+                        <div class="space-y-6">
+                            <div class="bg-slate-800 rounded-lg p-6 border border-slate-700">
+                                <h3 class="text-lg font-bold mb-2 text-pink-400">なぜ「文字」が数字になる？</h3>
+                                <p class="text-sm text-slate-300 leading-relaxed mb-3">
+                                    コンピュータは文字を直接理解できません。世界中の文字にはそれぞれ「整理番号」が割り当てられています（文字コード）。<br>
+                                    例えば「A」は65番、「あ」は12354番です。
+                                </p>
+                                <div class="bg-slate-900 p-3 rounded text-xs font-mono text-green-400">
+                                    'A' (文字) → 65 (10進数) → 01000001 (2進数)
+                                </div>
+                            </div>
+
+                            <div class="bg-slate-800 rounded-lg p-6 border border-slate-700">
+                                <h3 class="text-lg font-bold mb-2 text-emerald-400">16進数との関係</h3>
+                                <p class="text-sm text-slate-300 leading-relaxed">
+                                    2進数は桁数が多くなりすぎて人間には読みにくいため、4桁の2進数（0000〜1111）を1桁（0〜F）で表す「16進数」がよく使われます。
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- View: 2D Art -->
+            <div id="view-2d" class="view-panel w-full h-full absolute top-0 left-0 hidden flex flex-col items-center justify-center bg-slate-900">
+                <div class="absolute top-4 left-4 z-10 bg-black/50 p-2 rounded backdrop-blur text-white text-sm">
+                    <p class="font-bold text-pink-400">2D BitMap</p>
+                    <p class="text-xs">0=黒, 1=色 (位置によって色相が変化)</p>
+                </div>
+                <canvas id="canvas2d" class="max-w-full max-h-full shadow-2xl border border-slate-700"></canvas>
+            </div>
+
+            <!-- View: 3D Art -->
+            <div id="view-3d" class="view-panel w-full h-full absolute top-0 left-0 hidden bg-black">
+                <div class="absolute top-4 left-4 z-10 bg-black/50 p-2 rounded backdrop-blur text-white text-sm">
+                    <p class="font-bold text-emerald-400">3D Structure</p>
+                    <p class="text-xs">左ドラッグで回転 / 右ドラッグで移動 / ホイールでズーム</p>
+                    <p class="text-xs mt-1">1文字 = 1層のリング</p>
+                </div>
+                <div id="three-container" class="w-full h-full"></div>
+            </div>
+
+            <!-- View: Cellular Automata -->
+            <div id="view-automata" class="view-panel w-full h-full absolute top-0 left-0 hidden flex flex-col items-center justify-center bg-slate-900">
+                 <div class="absolute top-4 left-4 z-10 bg-black/50 p-2 rounded backdrop-blur text-white text-sm">
+                    <p class="font-bold text-purple-400">Elementary Cellular Automata</p>
+                    <p class="text-xs">Rule 30: 単純な決定論的ルールからカオスが生まれる</p>
+                    <p class="text-xs text-slate-300 mt-1">1行目: あなたの入力データ<br>2行目以降: 前の行から計算</p>
+                </div>
+                <canvas id="canvasAutomata" class="max-w-full max-h-full shadow-2xl border border-slate-700"></canvas>
+            </div>
+
+        </main>
+    </div>
+
+<script>
+    // --- Initial Config & State ---
+    const state = {
+        text: "Hello World", // Default text
+        binary: "",
+        binaryArray: [],
+        mode: 'learn',
+        animationId: null
+    };
+
+    const elements = {
+        input: document.getElementById('inputText'),
+        charCount: document.getElementById('charCount'),
+        bitCount: document.getElementById('bitCount'),
+        conversionProcess: document.getElementById('conversionProcess'),
+        sidebar: document.getElementById('sidebar'),
+        menuToggle: document.getElementById('menuToggle')
+    };
+
+    // --- Core Logic: Text to Binary ---
+    function updateData(text) {
+        if (!text) text = " ";
+        state.text = text;
+        state.binary = "";
+        state.binaryArray = [];
+        
+        // Convert string to binary (UTF-16 codes for broader support)
+        let html = '';
+        
+        for (let i = 0; i < text.length; i++) {
+            const charCode = text.charCodeAt(i);
+            const bin = charCode.toString(2).padStart(16, '0'); // Use 16-bit for better Japanese support
+            state.binary += bin;
+            state.binaryArray = state.binaryArray.concat(bin.split('').map(Number));
+
+            // Visualization for Learn Tab
+            if (i < 50) { // Limit visualization length
+                html += `
+                <div class="flex items-center border-b border-slate-700 py-2 hover:bg-slate-700/50 transition-colors">
+                    <div class="w-12 text-center text-2xl font-bold text-white bg-slate-700 rounded mr-4">${text[i]}</div>
+                    <div class="flex-1">
+                        <div class="text-xs text-slate-400">Char Code: <span class="text-sky-400 font-mono">${charCode}</span> (0x${charCode.toString(16).toUpperCase()})</div>
+                        <div class="font-mono text-emerald-400 tracking-widest break-all">${bin.substring(0,8)} <span class="text-emerald-200">${bin.substring(8)}</span></div>
+                    </div>
+                </div>`;
+            }
+        }
+        
+        if (text.length > 50) {
+            html += `<div class="py-2 text-center text-slate-500 italic">...他 ${text.length - 50} 文字は省略されました...</div>`;
+        }
+
+        elements.conversionProcess.innerHTML = html;
+        elements.charCount.innerText = `${text.length} 文字`;
+        elements.bitCount.innerText = `${state.binary.length} bits`;
+
+        // Refresh active view
+        refreshActiveView();
+    }
+
+    // --- View Controller ---
+    function switchMode(mode) {
+        state.mode = mode;
+        
+        // Update Buttons
+        document.querySelectorAll('.mode-btn').forEach(btn => {
+            btn.classList.remove('bg-slate-600', 'border-l-4');
+            btn.querySelector('.font-bold').classList.remove('text-sky-400', 'text-pink-400', 'text-emerald-400', 'text-purple-400');
+            
+            if(btn.dataset.mode === mode) {
+                btn.classList.add('bg-slate-600', 'border-l-4');
+                // Color coding active state
+                if(mode === 'learn') btn.classList.add('border-sky-400');
+                if(mode === '2d') btn.classList.add('border-pink-400');
+                if(mode === '3d') btn.classList.add('border-emerald-400');
+                if(mode === 'automata') btn.classList.add('border-purple-400');
+            }
+        });
+
+        // Toggle Panels
+        document.querySelectorAll('.view-panel').forEach(el => el.classList.add('hidden'));
+        document.getElementById(`view-${mode}`).classList.remove('hidden');
+
+        // Mobile menu auto close
+        if (window.innerWidth < 768) {
+            elements.sidebar.classList.add('-translate-x-full');
+        }
+
+        refreshActiveView();
+    }
+
+    function refreshActiveView() {
+        if (state.mode === '2d') draw2D();
+        if (state.mode === '3d') init3D(); // Re-init geometry based on text
+        if (state.mode === 'automata') drawAutomata();
+    }
+
+    // --- 2D Canvas Art ---
+    function draw2D() {
+        const canvas = document.getElementById('canvas2d');
+        const ctx = canvas.getContext('2d');
+        const parent = canvas.parentElement;
+        
+        // Setup resolution
+        const size = Math.min(parent.clientWidth, parent.clientHeight) - 40;
+        canvas.width = size;
+        canvas.height = size;
+
+        // Calculate grid size based on bit count
+        // Try to make a square grid
+        const totalBits = state.binaryArray.length;
+        if(totalBits === 0) return;
+
+        let cols = Math.ceil(Math.sqrt(totalBits));
+        let rows = Math.ceil(totalBits / cols);
+        
+        // Ensure cells aren't too small
+        const cellSize = Math.max(Math.floor(size / cols), 2);
+        
+        // Recalculate based on fit
+        cols = Math.floor(size / cellSize);
+        
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        for (let i = 0; i < state.binaryArray.length; i++) {
+            const bit = state.binaryArray[i];
+            const x = (i % cols) * cellSize;
+            const y = Math.floor(i / cols) * cellSize;
+
+            if (bit === 1) {
+                // Generative Color based on position and value
+                const hue = (i * 2) % 360; 
+                const sat = 70 + (i % 30);
+                const light = 50;
+                
+                ctx.fillStyle = `hsl(${hue}, ${sat}%, ${light}%)`;
+                ctx.fillRect(x, y, cellSize - 1, cellSize - 1); // -1 for grid effect
+            } else {
+                ctx.fillStyle = '#1e293b'; // dim color for 0
+                ctx.fillRect(x, y, cellSize - 1, cellSize - 1);
+            }
+        }
+    }
+
+    // --- Cellular Automata (Rule 30) ---
+    function drawAutomata() {
+        const canvas = document.getElementById('canvasAutomata');
+        const ctx = canvas.getContext('2d');
+        const parent = canvas.parentElement;
+
+        canvas.width = parent.clientWidth;
+        canvas.height = parent.clientHeight;
+        
+        const cellSize = 4;
+        const cols = Math.floor(canvas.width / cellSize);
+        const rows = Math.floor(canvas.height / cellSize);
+
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        // First row is the input binary (repeated or truncated to fit width)
+        let currentRow = new Array(cols).fill(0);
+        
+        // Center the input binary in the middle of the first row
+        const binLen = state.binaryArray.length;
+        const startIdx = Math.floor((cols - binLen) / 2);
+        
+        for(let i = 0; i < binLen; i++) {
+            if (startIdx + i >= 0 && startIdx + i < cols) {
+                currentRow[startIdx + i] = state.binaryArray[i];
+            }
+        }
+
+        // Draw and Generate
+        for (let y = 0; y < rows; y++) {
+            for (let x = 0; x < cols; x++) {
+                if (currentRow[x] === 1) {
+                    // Color gradient based on depth (y)
+                    const hue = (250 + (y / rows) * 100) % 360;
+                    ctx.fillStyle = `hsl(${hue}, 80%, 60%)`;
+                    ctx.fillRect(x * cellSize, y * cellSize, cellSize, cellSize);
+                }
+            }
+
+            // Calculate next row based on Rule 30
+            let nextRow = new Array(cols).fill(0);
+            for (let x = 0; x < cols; x++) {
+                // Rule 30 logic: Left, Center, Right
+                // Indices wrap around
+                const left = currentRow[(x - 1 + cols) % cols];
+                const center = currentRow[x];
+                const right = currentRow[(x + 1) % cols];
+
+                // Rule 30: 000=0, 001=1, 010=1, 011=1, 100=1, 101=0, 110=0, 111=0
+                // Can be calculated as: left XOR (center OR right)
+                const newVal = left ^ (center | right); 
+                nextRow[x] = newVal;
+            }
+            currentRow = nextRow;
+        }
+    }
+
+    // --- Three.js 3D View ---
+    let scene, camera, renderer, meshGroup, controls;
+
+    function init3D() {
+        const container = document.getElementById('three-container');
+        
+        // Clean up previous scene if exists
+        if (renderer) {
+            // Just clear the group, keep renderer/scene to save resources
+            if (meshGroup) scene.remove(meshGroup);
+        } else {
+            // First time setup
+            scene = new THREE.Scene();
+            scene.background = new THREE.Color(0x000000);
+            // Add some fog for depth
+            scene.fog = new THREE.FogExp2(0x000000, 0.02);
+
+            camera = new THREE.PerspectiveCamera(75, container.clientWidth / container.clientHeight, 0.1, 1000);
+            camera.position.z = 30;
+            camera.position.y = 10;
+            camera.lookAt(0,0,0);
+
+            renderer = new THREE.WebGLRenderer({ antialias: true });
+            renderer.setSize(container.clientWidth, container.clientHeight);
+            container.innerHTML = '';
+            container.appendChild(renderer.domElement);
+            
+            // Add OrbitControls (Enables Drag, Zoom, Pan)
+            if (typeof THREE.OrbitControls !== 'undefined') {
+                controls = new THREE.OrbitControls(camera, renderer.domElement);
+                controls.enableDamping = true; // Smooth animation
+                controls.dampingFactor = 0.05;
+                controls.autoRotate = false; // Disable auto rotate so user can drag easily
+            }
+
+            // Lighting
+            const ambientLight = new THREE.AmbientLight(0x404040);
+            scene.add(ambientLight);
+
+            const pointLight = new THREE.PointLight(0xffffff, 1, 100);
+            pointLight.position.set(10, 10, 10);
+            scene.add(pointLight);
+            
+            const pointLight2 = new THREE.PointLight(0x38bdf8, 1, 100);
+            pointLight2.position.set(-10, -10, 10);
+            scene.add(pointLight2);
+
+            animate3D();
+        }
+
+        // Generate Object based on Binary
+        meshGroup = new THREE.Group();
+        
+        // Geometry optimization: Reuse geometries
+        const boxGeo = new THREE.BoxGeometry(0.8, 0.2, 0.8);
+        const sphereGeo = new THREE.SphereGeometry(0.4, 8, 8);
+        
+        // 16 bits per char. Let's make a ring or tower per char.
+        // Spiral Tower approach
+        
+        const chars = state.text;
+        let yPos = -chars.length * 0.5;
+
+        for (let i = 0; i < chars.length; i++) {
+            if (i > 100) break; // Performance limit for demo
+
+            const charCode = chars.charCodeAt(i);
+            const binStr = charCode.toString(2).padStart(16, '0');
+            
+            // Create a ring for this character
+            const radius = 5;
+            for (let b = 0; b < 16; b++) {
+                const bit = binStr[b];
+                const angle = (b / 16) * Math.PI * 2;
+                const x = Math.cos(angle) * radius;
+                const z = Math.sin(angle) * radius;
+                
+                let material;
+                let mesh;
+
+                if (bit === '1') {
+                    // Solid bright block for 1
+                    material = new THREE.MeshStandardMaterial({ 
+                        color: new THREE.Color().setHSL(i/chars.length, 1.0, 0.5),
+                        emissive: new THREE.Color().setHSL(i/chars.length, 1.0, 0.2),
+                        roughness: 0.2,
+                        metalness: 0.8
+                    });
+                    mesh = new THREE.Mesh(boxGeo, material);
+                    mesh.scale.y = 2; // Taller
+                } else {
+                    // Small dark sphere for 0
+                    material = new THREE.MeshBasicMaterial({ 
+                        color: 0x222222,
+                        transparent: true,
+                        opacity: 0.3
+                    });
+                    mesh = new THREE.Mesh(sphereGeo, material);
+                    mesh.scale.set(0.2, 0.2, 0.2);
+                }
+
+                mesh.position.set(x, yPos + (i * 0.5), z);
+                mesh.lookAt(0, yPos + (i * 0.5), 0);
+                meshGroup.add(mesh);
+            }
+        }
+
+        scene.add(meshGroup);
+
+        // Handle Resize
+        window.addEventListener('resize', () => {
+            if(state.mode !== '3d') return;
+            const width = container.clientWidth;
+            const height = container.clientHeight;
+            renderer.setSize(width, height);
+            camera.aspect = width / height;
+            camera.updateProjectionMatrix();
+        });
+    }
+
+    function animate3D() {
+        requestAnimationFrame(animate3D);
+        if (state.mode === '3d') {
+            
+            if (controls) controls.update(); // Update controls
+
+            if (meshGroup) {
+                // Slower gentle rotation to allow easier inspection
+                meshGroup.rotation.y += 0.002; 
+                meshGroup.rotation.x = Math.sin(Date.now() * 0.001) * 0.1;
+            }
+            renderer.render(scene, camera);
+        }
+    }
+
+
+    // --- Event Listeners ---
+    elements.input.addEventListener('input', (e) => {
+        updateData(e.target.value);
+    });
+
+    elements.menuToggle.addEventListener('click', () => {
+        elements.sidebar.classList.toggle('-translate-x-full');
+    });
+
+    // --- Init ---
+    elements.input.value = "Art & Logic";
+    updateData("Art & Logic");
+
+    // Random Facts generator
+    const facts = [
+        "ASCIIコードの「A」は01000001、「a」は01100001。3ビット目だけが違います。",
+        "画像の色は通常、赤・緑・青（RGB）をそれぞれ8ビット（0〜255）で表し、合計24ビットで1色を作ります。",
+        "CDの音質は、1秒間の音を44,100回に分割し、それぞれを16ビットの数字で記録しています。",
+        "「ウルフラムのルール30」のような単純な2進数のルールは、貝殻の模様など自然界にも見られます。",
+        "コンピュータの世界では、スイッチのONが「1」、OFFが「0」を表します。"
+    ];
+    setInterval(() => {
+        const fact = facts[Math.floor(Math.random() * facts.length)];
+        document.getElementById('factBox').innerText = fact;
+    }, 10000);
+
+</script>
+</body>
+</html>
