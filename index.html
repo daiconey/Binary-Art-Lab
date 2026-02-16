@@ -48,6 +48,19 @@
             border-bottom: 2px solid #38bdf8;
             color: #38bdf8;
         }
+        /* Button Tooltip like effect on hover */
+        .tool-btn:hover::after {
+            content: attr(data-tooltip);
+            position: absolute;
+            bottom: -25px;
+            right: 0;
+            background: rgba(0,0,0,0.8);
+            color: white;
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-size: 10px;
+            white-space: nowrap;
+        }
     </style>
 </head>
 <body class="h-screen flex flex-col overflow-hidden">
@@ -166,29 +179,77 @@
 
             <!-- View: 2D Art -->
             <div id="view-2d" class="view-panel w-full h-full absolute top-0 left-0 hidden flex flex-col items-center justify-center bg-slate-900">
-                <div class="absolute top-4 left-4 z-10 bg-black/50 p-2 rounded backdrop-blur text-white text-sm">
+                <!-- Info Overlay -->
+                <div id="info-2d" class="absolute top-4 left-4 z-10 bg-black/50 p-2 rounded backdrop-blur text-white text-sm transition-opacity duration-300">
                     <p class="font-bold text-pink-400">2D BitMap</p>
                     <p class="text-xs">0=黒, 1=色 (位置によって色相が変化)</p>
+                </div>
+                <!-- Tools -->
+                <div class="absolute top-4 right-4 z-10 flex gap-2">
+                    <button onclick="toggleInfo('2d')" class="tool-btn bg-slate-800 p-2 rounded text-white hover:bg-slate-700 shadow-lg border border-slate-600" data-tooltip="解説の表示/非表示">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                        </svg>
+                    </button>
+                    <button onclick="downloadImage('2d')" class="tool-btn bg-slate-800 p-2 rounded text-white hover:bg-slate-700 shadow-lg border border-slate-600" data-tooltip="画像を保存">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" />
+                        </svg>
+                    </button>
                 </div>
                 <canvas id="canvas2d" class="max-w-full max-h-full shadow-2xl border border-slate-700"></canvas>
             </div>
 
             <!-- View: 3D Art -->
             <div id="view-3d" class="view-panel w-full h-full absolute top-0 left-0 hidden bg-black">
-                <div class="absolute top-4 left-4 z-10 bg-black/50 p-2 rounded backdrop-blur text-white text-sm">
+                <!-- Info Overlay -->
+                <div id="info-3d" class="absolute top-4 left-4 z-10 bg-black/50 p-2 rounded backdrop-blur text-white text-sm transition-opacity duration-300">
                     <p class="font-bold text-emerald-400">3D Structure</p>
                     <p class="text-xs">左ドラッグで回転 / 右ドラッグで移動 / ホイールでズーム</p>
                     <p class="text-xs mt-1">1文字 = 1層のリング</p>
+                </div>
+                <!-- Tools -->
+                <div class="absolute top-4 right-4 z-10 flex gap-2">
+                    <button onclick="toggleInfo('3d')" class="tool-btn bg-slate-800 p-2 rounded text-white hover:bg-slate-700 shadow-lg border border-slate-600" data-tooltip="解説の表示/非表示">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                        </svg>
+                    </button>
+                    <button onclick="downloadImage('3d')" class="tool-btn bg-slate-800 p-2 rounded text-white hover:bg-slate-700 shadow-lg border border-slate-600" data-tooltip="画像を保存">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" />
+                        </svg>
+                    </button>
                 </div>
                 <div id="three-container" class="w-full h-full"></div>
             </div>
 
             <!-- View: Cellular Automata -->
             <div id="view-automata" class="view-panel w-full h-full absolute top-0 left-0 hidden flex flex-col items-center justify-center bg-slate-900">
-                 <div class="absolute top-4 left-4 z-10 bg-black/50 p-2 rounded backdrop-blur text-white text-sm">
+                <!-- Info Overlay -->
+                 <div id="info-automata" class="absolute top-4 left-4 z-10 bg-black/50 p-2 rounded backdrop-blur text-white text-sm transition-opacity duration-300">
                     <p class="font-bold text-purple-400">Elementary Cellular Automata</p>
                     <p class="text-xs">Rule 30: 単純な決定論的ルールからカオスが生まれる</p>
                     <p class="text-xs text-slate-300 mt-1">1行目: あなたの入力データ<br>2行目以降: 前の行から計算</p>
+                </div>
+                <!-- Tools -->
+                <div class="absolute top-4 right-4 z-10 flex gap-2">
+                    <button onclick="toggleInfo('automata')" class="tool-btn bg-slate-800 p-2 rounded text-white hover:bg-slate-700 shadow-lg border border-slate-600" data-tooltip="解説の表示/非表示">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                        </svg>
+                    </button>
+                    <button onclick="downloadImage('automata')" class="tool-btn bg-slate-800 p-2 rounded text-white hover:bg-slate-700 shadow-lg border border-slate-600" data-tooltip="画像を保存">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" />
+                        </svg>
+                    </button>
                 </div>
                 <canvas id="canvasAutomata" class="max-w-full max-h-full shadow-2xl border border-slate-700"></canvas>
             </div>
@@ -292,6 +353,44 @@
         if (state.mode === '3d') init3D(); // Re-init geometry based on text
         if (state.mode === 'automata') drawAutomata();
     }
+
+    // --- Feature: Toggle Info ---
+    function toggleInfo(mode) {
+        const info = document.getElementById(`info-${mode}`);
+        if (info) {
+            info.classList.toggle('opacity-0');
+            // If completely hidden is preferred over transparent:
+            // info.classList.toggle('hidden');
+        }
+    }
+
+    // --- Feature: Download Image ---
+    function downloadImage(mode) {
+        let canvas;
+        let filename = `binary_art_${mode}_${Date.now()}.png`;
+
+        if (mode === '3d') {
+            if (renderer && scene && camera) {
+                // Must render once immediately before capturing to ensure buffer is populated
+                renderer.render(scene, camera);
+                canvas = renderer.domElement;
+            }
+        } else if (mode === '2d') {
+            canvas = document.getElementById('canvas2d');
+        } else if (mode === 'automata') {
+            canvas = document.getElementById('canvasAutomata');
+        }
+
+        if (canvas) {
+            const link = document.createElement('a');
+            link.download = filename;
+            link.href = canvas.toDataURL('image/png');
+            link.click();
+        } else {
+            alert('描画データが見つかりません。');
+        }
+    }
+
 
     // --- 2D Canvas Art ---
     function draw2D() {
@@ -421,7 +520,8 @@
             camera.position.y = 10;
             camera.lookAt(0,0,0);
 
-            renderer = new THREE.WebGLRenderer({ antialias: true });
+            // Important: preserveDrawingBuffer: true is required for toDataURL() to work properly without black screens
+            renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
             renderer.setSize(container.clientWidth, container.clientHeight);
             container.innerHTML = '';
             container.appendChild(renderer.domElement);
